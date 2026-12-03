@@ -8,6 +8,23 @@
 - 研究用の試作・データは `/Users/uniuyuni/Prototype/nagi_denoise/`（nagi_nr_trial ほか 4 フォルダ。試験の重み、比較画像、`nagi_nr_trial/spec/QUALITY_SPEC.md`）。
 - ShadeWave 側は `ShadeWave/external/nagi_denoise`（別クローン、このリポジトリと同一コミット 4f95827）と `ShadeWave/checkpoints/nagi_denoise/`（本番の重み）を使う。重みの差し替えは承認後。
 
+## 現在の方針 (2026-12-03、ユーザー決定: ft2 を超える)
+- ft2 は「これより悪化させない基準」で、目標ではない。重みの混ぜ方・中間だけの学習では、空の斑と 1〜2px の質感が同じ曲線の上を動くだけだった。曲線を越えるため、モデルに足りない情報を足す。
+  1. 本物と同じ形のノイズで学習: 低感度 RAW のモザイクにセンサー段階のノイズを足し、ShadeWave と同じ現像 (load_raw.py、pv1) を通す。
+  2. ノイズ量の地図をモデルの入力に足す (1 チャンネル追加、ゼロ初期化で ft2 と同じ動きから始める)。
+- 段階1 (学習なし): 合成器を作り、実写の高感度ノイズと統計を照合する。作業場所 `/Users/uniuyuni/Prototype/nagi_denoise/raw_synth/`、結果は `REPORT.md`。
+- 段階2 (一晩): ft2 起点で「1 だけ」と「1+2」を学習し、主指標 (K-70 空 2-4px 35% の点での X-T5 暗部 β、ft2↔3300 の曲線より +5 ポイント) で判定。起動前に Fable のレビューとユーザー承認。
+- 越えなければ、RAW 段階での除去 (仕様書 6 章の 6) を次の候補にする。
+- 道具:
+  - libraw_enhanced に `RawImage.set_raw_image` を追加した。別の作業ツリー `/Users/uniuyuni/Prototype/nagi_denoise/libraw_enhanced` (ブランチ `nagi/set-raw-image`、起点 0.14.5 の 7bb1f48、コミット 1174e73、push・マージは保留)。ShadeWave の external (ハイライト復元の作業中) には触れない。ビルドはこのツリー内のみ (`setup.py build_ext --inplace`、LibRaw はシンボリックリンクで共有)。本番と現像結果が一致 (差 0) を確認済み。
+  - darktable のノイズプロファイル: `/Users/uniuyuni/Prototype/nagi_denoise/noise_profiles/noiseprofiles.json` (X-T5、K-70、X-Pro2 の全 ISO)。値の定義 (WB の掛け方など) は段階1で実測して確かめる。
+- 段階1 の結果 (2026-12-03、Sonnet 実装、Opus 確認。詳細 `raw_synth/REPORT.md`):
+  - 経路は動く (パッチ版 lre を assert、ノイズはパスごとに固定、黒クリップなし)。バンディングは画素ノイズ比数 % で無視できる。
+  - X-T5: RAW 域は darktable × 色別定数 (R≈7.3、G≈16.5、B≈7.8) で ISO 125〜1600 を再現。現像域の暗部 (G 平均 < 0.016) は σ_R/σ_B ±5%、σ_G は 0.8 倍、輝度ラグ一致。明部は実写 4 枚 (葉の景色) が模様で汚れて判定不能。
+  - K-70 ISO 3200: R/B の RAW ノイズが G より大幅に小さく、信号に対して直線でない。現像域のチャンネル間相関は実写 0.9/0.8/0.75 に対し合成 0.8/0.6/0.4。仮説: カメラ内で RAW にノイズ低減がかかっている (未検証)。素子間相関を入れても一致しきらない。
+  - 一致基準 (σ ±10%、相関・ラグ ±0.05) は全体としては未達。主指標の X-T5 暗部は概ね合う。
+  - 次: 段階2 の設計を Fable にレビューしてもらう (合成の不一致を許容して学習してよいか、K-70 の扱い)。X-T5 高感度の平らな実写 (空・壁、ISO 1600/3200) があれば明部も検証できる。
+
 ## 進捗: NR 改善（色相関ノイズへの追加学習）
 
 更新: 2026-11-15 18:30。本番の重み (ShadeWave/checkpoints/nagi_denoise/ と nagi_denoise/runs/nagi_v2_l_ft2/) は未変更。照合は `Prototype/nagi_denoise/nagi_nr_trial/production_weights.sha256` で行う。
