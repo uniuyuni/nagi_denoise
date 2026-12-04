@@ -39,6 +39,13 @@
   - 1500 iter まで続行中 (300 iter ごとに保存)。次は各チェックポイントを `./run_stage2.sh eval` で評価し、対照 C0 を回す。
   - 運用: 学習は nohup で切り離して起動する (会話が切れると止まるため)。`nagi_nr_review/m4_case*.npy` は整理時に消していたので `m4_regen_inputs.py` で作り直した (eval_trial が使う)。
 
+- 段階2 腕 1 の 1500 iter (2026-12-04、評価 `stage2/logs/eval_A1_all.log`、`eval_hdr_sidd.log`):
+  - M1 合格: X-T5 暗部 β (空 35% の内挿) 69.4 / 69.0 (基準 63.0、曲線 43.5)。
+  - M2 不合格: K-70 grass β (空 35%) 25.4 / 25.3 (基準 33.0、学習なしの曲線 19.6、試験3A 16.8)。tree は 67.7 (曲線 57.2)。
+  - α=1 で空 2-4px 18.9% (ft2 47.7)、空合計 12.4% (ft2 31.4)。eval_trial の M4 β は全帯で ft2 より高い。SIDD 39.000、HDR 1.0015 / 1.0112 で合格範囲。eval_trial 判定「見込みあり」。
+  - 後退: 関門の色独立合成ノイズ (synth_rho0) で β が ft2 より 5〜15 ポイント低く、PSNR も最大 −0.74 dB (平坦の残りは同じ)。守る条件「合成 ρ=0 の PSNR 差 ft2 −0.1 dB 以内」を満たさない。
+  - 次: 対照 C0 (patch3 のみ、ft2 起点、同設定) を 2026-12-04 17:20 JST に起動。腕 1 と比べて RAW 対の効果と ρ=0 後退の原因を切り分ける。
+
 ## 進捗: NR 改善（色相関ノイズへの追加学習）
 
 更新: 2026-11-15 18:30。本番の重み (ShadeWave/checkpoints/nagi_denoise/ と nagi_denoise/runs/nagi_v2_l_ft2/) は未変更。照合は `Prototype/nagi_denoise/nagi_nr_trial/production_weights.sha256` で行う。
