@@ -33,6 +33,12 @@
     - 腕 2 (ノイズ量の地図) は今回は外す。製品はブラインドのまま、darktable にも自作の表にも依存させない。
     - 自作の表 (K-70 実測、X-T5 の換算係数) は学習データ作成にだけ使う (使い捨て、保守しない)。地図が必要になったら、写真ごとに RAW から推定する方法を検討する。
 
+- 段階2 腕 1 の 300 iter (2026-12-04、`/Users/uniuyuni/Prototype/nagi_denoise/stage2/`、評価 `stage2/logs/p5_eval.log`、`eval_hdr_sidd.log`):
+  - K-70 空 2-4px 47.7→42.7%、K-70 grass β 33.0→31.1 (学習なしの曲線は同じ空で約 24)、X-T5 暗部 β 75.5 (曲線は約 56)。初めて曲線の外。SIDD 39.032、HDR 1.0018 / 1.0120 は合格範囲。
+  - 懸念: 関門の synth_rho0 で X-T5 β が ft2 より最大 −6.6、PSNR 最大 −0.25 dB (止める目安を一部超える)。eval_trial の色独立残留は 8.6→7.5% で改善。推移を見て判断する。
+  - 1500 iter まで続行中 (300 iter ごとに保存)。次は各チェックポイントを `./run_stage2.sh eval` で評価し、対照 C0 を回す。
+  - 運用: 学習は nohup で切り離して起動する (会話が切れると止まるため)。`nagi_nr_review/m4_case*.npy` は整理時に消していたので `m4_regen_inputs.py` で作り直した (eval_trial が使う)。
+
 ## 進捗: NR 改善（色相関ノイズへの追加学習）
 
 更新: 2026-11-15 18:30。本番の重み (ShadeWave/checkpoints/nagi_denoise/ と nagi_denoise/runs/nagi_v2_l_ft2/) は未変更。照合は `Prototype/nagi_denoise/nagi_nr_trial/production_weights.sha256` で行う。
