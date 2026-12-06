@@ -8,6 +8,9 @@
 - 研究用の試作・データは `/Users/uniuyuni/Prototype/nagi_denoise/`（nagi_nr_trial ほか 4 フォルダ。試験の重み、比較画像、`nagi_nr_trial/spec/QUALITY_SPEC.md`）。
 - ShadeWave 側は `ShadeWave/external/nagi_denoise`（別クローン、このリポジトリと同一コミット 4f95827）と `ShadeWave/checkpoints/nagi_denoise/`（本番の重み）を使う。重みの差し替えは承認後。
 
+## 基準モデル (2026-12-06、本人決定「ft2より良いです、基準をこれにしましょう」)
+- 比較と後退の見張りの基準を ft2 から **C0** (`/Users/uniuyuni/Prototype/nagi_denoise/nagi_nr_trial/runs/stage2_C0/nagi_v2_s2C0_0001500.pt`、ft2 起点で色相関合成 patch3 を 1500 iter、学習率 2e-5) に替える。本番の重み (ShadeWave 側) は ft2 のまま (差し替えは別途承認)。
+
 ## 現在の方針 (2026-12-03、ユーザー決定: ft2 を超える)
 - ft2 は「これより悪化させない基準」で、目標ではない。重みの混ぜ方・中間だけの学習では、空の斑と 1〜2px の質感が同じ曲線の上を動くだけだった。曲線を越えるため、モデルに足りない情報を足す。
   1. 本物と同じ形のノイズで学習: 低感度 RAW のモザイクにセンサー段階のノイズを足し、ShadeWave と同じ現像 (load_raw.py、pv1) を通す。
