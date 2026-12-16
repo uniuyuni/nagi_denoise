@@ -78,7 +78,7 @@ _REPO_ROOT = Path(__file__).resolve().parents[1]
 #: Default exported package: the production NagiV2-L checkpoint at tile 768,
 #: fp16. Override per call, or globally via ``$NAGI_DENOISE_COREML_PACKAGE``.
 DEFAULT_MLPACKAGE = (
-    _REPO_ROOT / "runs" / "phase5_speed" / "coreml" / "nagi_v2_l_ft2_t768_fp16.mlpackage"
+    _REPO_ROOT / "runs" / "phase5_speed" / "coreml" / "nagi_v2_l_c0_t768_fp16.mlpackage"
 )
 
 #: Environment variable that overrides :data:`DEFAULT_MLPACKAGE`.

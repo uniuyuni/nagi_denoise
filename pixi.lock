@@ -562,8 +562,8 @@ packages:
   - pytest>=4.6 ; extra == 'tests'
 - pypi: ./
   name: nagi-denoise
-  version: 1.1.0
-  sha256: d825af9b1e7b6917607c522bf0b3462fb9cac9b4111ee71a8f8aa8e1d24056b3
+  version: 1.2.0
+  sha256: c2c9d11c399dc6fb620932b5cb6c731208ff1b77bdb232be4ac88028fad72845
   requires_dist:
   - torch>=2.1
   - numpy>=1.24

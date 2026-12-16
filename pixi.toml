@@ -3,7 +3,7 @@ authors = ["Nagi NR"]
 channels = ["conda-forge"]
 name = "nagi-denoise"
 platforms = ["osx-arm64"]
-version = "1.1.0"
+version = "1.2.0"
 
 [dependencies]
 python = "3.11.*"
@@ -46,7 +46,7 @@ gates-coreml = "python scripts/gates_coreml_nagi_v2.py"
 # Core ML numerical validation vs the PyTorch reference on real ROI tiles.
 validate-coreml = "python scripts/validate_coreml_nagi_v2.py"
 bench-coreml = "python scripts/bench_coreml_nagi_v2.py"
-eval-sidd-v2 = "nagi-eval-sidd --model nagi_v2 --weights runs/nagi_v2_l_ft2/nagi_v2_l_ft2_final.pt --device auto"
+eval-sidd-v2 = "nagi-eval-sidd --model nagi_v2 --weights runs/nagi_v2_l_c0/nagi_v2_l_c0_final.pt --device auto"
 eval-sidd-nafnet = "nagi-eval-sidd --model nafnet --weights benchmarks/nafnet/NAFNet-SIDD-width64.pth --device auto"
 eval-sidd-scunet = "nagi-eval-sidd --model scunet --weights benchmarks/scunet/scunet_color_real_psnr.pth --device auto"
 

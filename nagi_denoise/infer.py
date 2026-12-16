@@ -98,7 +98,7 @@ class Denoiser:
     ``nagi_denoise.denoise()`` instead.
 
     Example:
-        dn = Denoiser.load("runs/nagi_v2_l_ft2/nagi_v2_l_ft2_final.pt", device="mps")
+        dn = Denoiser.load("runs/nagi_v2_l_c0/nagi_v2_l_c0_final.pt", device="mps")
         out = dn(img_linear, input_space="linear")   # img_linear: (3,H,W) float32
     """
 

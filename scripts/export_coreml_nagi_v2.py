@@ -13,7 +13,7 @@ the Core ML model instead of the PyTorch one).
 
 Why the in-graph HDR highlight guard is left disabled at export time:
 `NagiV2.highlight_protect_strength` defaults to 0.0 on the production
-checkpoint (`runs/nagi_v2_l_ft2/nagi_v2_l_ft2_final.pt`, C0 since 2026-12-16) -- the production
+checkpoint (`runs/nagi_v2_l_c0/nagi_v2_l_c0_final.pt`, C0 since 2026-12-16) -- the production
 pipeline (`nagi_denoise/pipeline/denoise.py::denoise`) only arms it
 dynamically, per-call, with a threshold computed from the *whole* input
 image. That can't be baked into a fixed traced graph. But the guard
@@ -206,7 +206,7 @@ def _example_input(tile: int, seed: int = 0) -> torch.Tensor:
 def export_one(weights: str, tile: int, precision: str, opset_target: str, ane_safe: bool = True) -> dict:
     assert precision in ("fp16", "fp32")
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    out_path = OUT_DIR / f"nagi_v2_l_ft2_t{tile}_{precision}.mlpackage"
+    out_path = OUT_DIR / f"nagi_v2_l_c0_t{tile}_{precision}.mlpackage"
 
     wrapped = _load_wrapped_model(weights, ane_safe)
     example = _example_input(tile)

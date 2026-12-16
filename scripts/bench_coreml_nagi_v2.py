@@ -56,7 +56,7 @@ def main() -> None:
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
 
-    pkg = COREML_DIR / f"nagi_v2_l_ft2_t{args.tile}_{args.precision}.mlpackage"
+    pkg = COREML_DIR / f"nagi_v2_l_c0_t{args.tile}_{args.precision}.mlpackage"
     if not pkg.exists():
         raise FileNotFoundError(f"missing export: {pkg} (run scripts/export_coreml_nagi_v2.py first)")
 

@@ -179,7 +179,7 @@ def main() -> None:
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
 
-    pkg = COREML_DIR / f"nagi_v2_l_ft2_t{args.tile}_{args.precision}.mlpackage"
+    pkg = COREML_DIR / f"nagi_v2_l_c0_t{args.tile}_{args.precision}.mlpackage"
     dn = CoreMLTiledDenoiser(str(pkg), tile=args.tile, compute_units=CU_MAP[args.compute_units])
 
     report: dict = {

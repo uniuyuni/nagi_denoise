@@ -27,13 +27,14 @@ deterministic — same bytes in, same bytes out.
 
 | file | size | what it is |
 |---|---|---|
-| `nagi_v2_l_ft2_final.pt` | 236 MB | the production PyTorch checkpoint (**C0** since 2026-12-16) |
-| `nagi_v2_l_ft2_t768_fp16.mlpackage/` | 30 MB | C0, Core ML, 768px tile, fp16, ANE-safe — the fast path (GPU or Neural Engine) |
-| `nagi_v2_l_ft2_t768_fp32.mlpackage/` | 59 MB | C0, Core ML, 768px tile, fp32 |
+| `nagi_v2_l_c0_final.pt` | 236 MB | the production PyTorch checkpoint (**C0**) |
+| `nagi_v2_l_c0_t768_fp16.mlpackage/` | 30 MB | C0, Core ML, 768px tile, fp16, ANE-safe — the fast path (GPU or Neural Engine) |
+| `nagi_v2_l_c0_t768_fp32.mlpackage/` | 59 MB | C0, Core ML, 768px tile, fp32 |
+| `nagi_v2_l_ft2_final.pt`, `nagi_v2_l_ft2_t768_fp16/fp32.mlpackage/` | | compatibility copies for nagi_denoise < 1.2.0, which looks for these names. **Contents are identical to the C0 files above** |
 
-The `.mlpackage` assets are directories, stored here as folders of files. The
-file names keep `ft2` because the loaders look for them; the contents are C0.
-The previous model (ft2, v1.0) remains in this repo's history.
+The `.mlpackage` assets are directories, stored here as folders of files.
+nagi_denoise 1.2.0 and later load the `nagi_v2_l_c0_*` names. The previous model
+(ft2, v1.0) is kept at the git tag `ft2-final` of this repo.
 
 ## Usage
 
@@ -56,7 +57,7 @@ To fetch deliberately, ahead of time:
 
 ```python
 from nagi_denoise.assets import resolve_weights, resolve_coreml_package
-resolve_weights()             # -> Path to nagi_v2_l_ft2_final.pt
+resolve_weights()             # -> Path to nagi_v2_l_c0_final.pt
 resolve_coreml_package()      # -> Path to the fp16 .mlpackage
 ```
 

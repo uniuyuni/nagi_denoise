@@ -79,17 +79,17 @@ HF_REPO_ID = "uniuyuni/nagi_denoise"
 HF_REPO_URL = f"https://huggingface.co/{HF_REPO_ID}"
 
 #: Production checkpoint filename (NagiV2-L). Since 2026-12-16 the file holds C0
-#: (ft2 fine-tuned on colour-correlated noise); the name is kept for the loaders.
-#: Also its basename in ``runs/nagi_v2_l_ft2/``.
-WEIGHTS_FILENAME = "nagi_v2_l_ft2_final.pt"
+#: (ft2 fine-tuned on colour-correlated noise). Before 1.2.0 it was named nagi_v2_l_ft2_*.
+#: Also its basename in ``runs/nagi_v2_l_c0/``.
+WEIGHTS_FILENAME = "nagi_v2_l_c0_final.pt"
 
 #: In-repo location of the production checkpoint (step 3 for the torch path).
-REPO_WEIGHTS = REPO_ROOT / "runs" / "nagi_v2_l_ft2" / WEIGHTS_FILENAME
+REPO_WEIGHTS = REPO_ROOT / "runs" / "nagi_v2_l_c0" / WEIGHTS_FILENAME
 
 #: Exported Core ML packages. These are *directories* (``.mlpackage``), so on
 #: the Hub they are stored as a folder of files under this prefix.
-COREML_FP16_PACKAGE = "nagi_v2_l_ft2_t768_fp16.mlpackage"
-COREML_FP32_PACKAGE = "nagi_v2_l_ft2_t768_fp32.mlpackage"
+COREML_FP16_PACKAGE = "nagi_v2_l_c0_t768_fp16.mlpackage"
+COREML_FP32_PACKAGE = "nagi_v2_l_c0_t768_fp32.mlpackage"
 
 #: In-repo directory holding the exported packages (step 3 for the Core ML path).
 REPO_COREML_DIR = REPO_ROOT / "runs" / "phase5_speed" / "coreml"
@@ -259,7 +259,7 @@ def resolve_weights(
             ``$NAGI_DENOISE_OFFLINE=1`` does the same globally.
 
     Returns:
-        A path to ``nagi_v2_l_ft2_final.pt``. See the module docstring for the
+        A path to ``nagi_v2_l_c0_final.pt``. See the module docstring for the
         full resolution order.
 
     Raises:

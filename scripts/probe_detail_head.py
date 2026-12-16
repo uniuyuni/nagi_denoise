@@ -8,7 +8,7 @@ Phase 2C's null result again -- stop the run.
 
 NOTE (v1.0 cleanup): the ft5 checkpoints under `runs/nagi_v2_l_ft5/` were
 moved to the Trash (negative result). Point `--weights` at any NagiV2
-checkpoint; the production one is `runs/nagi_v2_l_ft2/nagi_v2_l_ft2_final.pt`.
+checkpoint; the production one is `runs/nagi_v2_l_c0/nagi_v2_l_c0_final.pt`.
 
 Usage:
     pixi run python scripts/probe_detail_head.py \\

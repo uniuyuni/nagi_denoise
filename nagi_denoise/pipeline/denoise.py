@@ -40,7 +40,7 @@ from .probe import read_image
 # it is absent, `nagi_denoise.assets.resolve_weights` falls through to the
 # Hugging Face cache and, last of all, a Hub download -- see that module.
 PRODUCTION_WEIGHTS = (
-    Path(__file__).resolve().parents[2] / "runs" / "nagi_v2_l_ft2" / "nagi_v2_l_ft2_final.pt"
+    Path(__file__).resolve().parents[2] / "runs" / "nagi_v2_l_c0" / "nagi_v2_l_c0_final.pt"
 )
 
 # Deterministic chroma cleanup parameters. Do not add filters beyond this.
@@ -231,7 +231,7 @@ def denoise(
             second-guessed. ``None`` resolves the production checkpoint
             through :func:`nagi_denoise.assets.resolve_weights`:
             ``$NAGI_DENOISE_WEIGHTS``, then the in-repo copy at
-            ``runs/nagi_v2_l_ft2/nagi_v2_l_ft2_final.pt``, then an existing
+            ``runs/nagi_v2_l_c0/nagi_v2_l_c0_final.pt``, then an existing
             Hugging Face cache entry, and only if all of those miss, a
             download from ``uniuyuni/nagi_denoise``. Used by the "torch"
             backend only -- the "coreml" backend runs whatever checkpoint was

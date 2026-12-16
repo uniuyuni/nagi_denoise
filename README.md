@@ -149,7 +149,7 @@ on by default; `--no-ane-safe` turns it off):
    extreme (hot-pixel class) inputs — written as reshape + permute it matches
    the GPU.
 
-The shipped C0 package (`runs/phase5_speed/coreml/nagi_v2_l_ft2_t768_fp16.mlpackage`)
+The shipped C0 package (`runs/phase5_speed/coreml/nagi_v2_l_c0_t768_fp16.mlpackage`)
 is an ANE-safe export. On the Neural Engine it differs from the GPU by at most
 0.005–0.023 per pixel on the evaluation tiles (the same size as CPU vs GPU),
 reproduces the PyTorch evaluation numbers, and passes the seam and highlight
@@ -166,9 +166,8 @@ Face copy may be such an older export.
 
 **Production model: C0** (since 2026-12-16). Same NagiV2-L architecture, 15.43M
 parameters; ft2 fine-tuned for 1500 iterations at learning rate 2e-5 on
-colour-correlated synthetic noise. File names stay `nagi_v2_l_ft2_*` because the
-loaders use them (`runs/nagi_v2_l_ft2/nagi_v2_l_ft2_final.pt` is C0; ft2 is kept in
-`runs/ft2_backup_20261216/`).
+colour-correlated synthetic noise (`runs/nagi_v2_l_c0/nagi_v2_l_c0_final.pt`; until
+1.1.0 it was stored under the ft2 names). ft2 is kept in `runs/ft2_backup_20261216/`.
 
 C0 against ft2 on real tripod-burst pairs (noisy frame vs the mean of the other
 31 frames, hot pixels excluded; K-70 and X-T5 at ISO 1600–12800):
@@ -269,7 +268,7 @@ data/                         # SIDD validation .mat (training sets moved out 20
 
 | path | what |
 |---|---|
-| `nagi_v2_l_ft2/nagi_v2_l_ft2_final.pt` | **the production checkpoint = C0** (name kept for the loaders) |
+| `nagi_v2_l_c0/nagi_v2_l_c0_final.pt` | **the production checkpoint (C0)** |
 | `phase5_speed/coreml/*.mlpackage` | C0 exported to Core ML (fp16 ANE-safe and fp32, tile 768) |
 | `ft2_backup_20261216/` | the previous production model ft2 (checkpoint, its Core ML exports, logs, validation reports) |
 

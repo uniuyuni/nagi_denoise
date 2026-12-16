@@ -4,7 +4,7 @@
 Sends four things to ``uniuyuni/nagi_denoise``:
 
     MODEL_CARD.md                                 -> README.md
-    runs/nagi_v2_l_ft2/nagi_v2_l_ft2_final.pt     -> nagi_v2_l_ft2_final.pt
+    runs/nagi_v2_l_c0/nagi_v2_l_c0_final.pt     -> nagi_v2_l_c0_final.pt
     runs/phase5_speed/coreml/..._fp16.mlpackage/  -> ..._fp16.mlpackage/   (folder)
     runs/phase5_speed/coreml/..._fp32.mlpackage/  -> ..._fp32.mlpackage/   (folder)
 

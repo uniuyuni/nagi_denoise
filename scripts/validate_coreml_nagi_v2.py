@@ -195,7 +195,7 @@ def main() -> None:
 
     variants = []
     for precision in ("fp32", "fp16"):
-        pkg = COREML_DIR / f"nagi_v2_l_ft2_t{TILE}_{precision}.mlpackage"
+        pkg = COREML_DIR / f"nagi_v2_l_c0_t{TILE}_{precision}.mlpackage"
         for cu_name, cu in (("cpu_and_gpu", ct.ComputeUnit.CPU_AND_GPU), ("all", ct.ComputeUnit.ALL)):
             print(f"loading {pkg.name} compute_units={cu_name} ...")
             model = ct.models.MLModel(str(pkg), compute_units=cu)
