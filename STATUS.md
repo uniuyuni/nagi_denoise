@@ -1,12 +1,13 @@
 # nagi_denoise 共通ステータス
 
-更新：2026-12-06。ShadeWave 本体から切り離して開発する。
+更新：2026-12-16。ShadeWave 本体から切り離して開発する。版 1.1.0。
 
 ## 概要・環境
 
-- 実写の高 ISO 写真向けのブラインドノイズ除去 (NagiV2-L)。macOS／Apple Silicon、pixi。公開済み v1.0、本番の重みは ft2。
-- 研究用の試作・データは `/Users/uniuyuni/Prototype/nagi_denoise/`（nagi_nr_trial ほか 4 フォルダ。試験の重み、比較画像、`nagi_nr_trial/spec/QUALITY_SPEC.md`）。
-- ShadeWave 側は `ShadeWave/external/nagi_denoise`（別クローン、このリポジトリと同一コミット 4f95827）と `ShadeWave/checkpoints/nagi_denoise/`（本番の重み）を使う。重みの差し替えは承認後。
+- 実写の高 ISO 写真向けのブラインドノイズ除去 (NagiV2-L)。macOS／Apple Silicon、pixi。**本番の重みは C0 (2026-12-16 から、Neural Engine 版)**。v1.0 (ft2) は公開済み。ft2 はリポジトリの `runs/ft2_backup_20261216/` と ShadeWave の `checkpoints/nagi_denoise/ft2_backup_20261216/` に控え。
+- 本番のファイル名は読み込みの都合で `nagi_v2_l_ft2_*` のまま (中身は C0)。リポジトリの `runs/nagi_v2_l_ft2/` と `runs/phase5_speed/coreml/` も C0。CoreML の書き出し (`scripts/export_coreml_nagi_v2.py`) は既定で Neural Engine 対応 (LayerNorm の pow(2)→d*d、PixelShuffle→reshape+permute)。ShadeWave は compute units "all" (commit 07c450b)。戻し方は下の 12/16 の項。
+- 全経緯の記録: `~/ResearchData/nagi_denoise_archive/REPORT.md`。研究用の試作・データは 2026-12-16 の整理で `~/nagi_to_delete/` に移した (この文書中の `/Users/uniuyuni/Prototype/nagi_denoise/` のパスは整理前のもの)。
+- ShadeWave 側は `ShadeWave/external/nagi_denoise`（別クローン、コミット 4f95827、未更新）と `ShadeWave/checkpoints/nagi_denoise/`（本番の重み）を使う。
 
 ## 基準モデル (2026-12-06、本人決定「ft2より良いです、基準をこれにしましょう」)
 - 比較と後退の見張りの基準を ft2 から **C0** (`/Users/uniuyuni/Prototype/nagi_denoise/nagi_nr_trial/runs/stage2_C0/nagi_v2_s2C0_0001500.pt`、ft2 起点で色相関合成 patch3 を 1500 iter、学習率 2e-5) に替える。本番の重み (ShadeWave 側) は今は ft2 のまま。2026-12-07 本人決定で本番も C0 に差し替える (改善の検証の後)。

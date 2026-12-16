@@ -124,7 +124,7 @@ All are keyword-only arguments to `denoise()`.
 | `device` | `"auto"` | you need to pin `"cpu"` / `"mps"` (auto prefers MPS, then CUDA, then CPU) |
 | `backend` | `"torch"` | you want speed: `"coreml"` is ~3.6x faster on the model stage. `"torch"` is the reference — all quality numbers below were measured on it |
 | `coreml_package` | exported production `.mlpackage` | you exported your own graph (`$NAGI_DENOISE_COREML_PACKAGE` also works) |
-| `coreml_compute_units` | `"cpu_and_gpu"` | **essentially never.** `"all"` lets Core ML use the Neural Engine, which corrupts this graph — see the warning below |
+| `coreml_compute_units` | `"cpu_and_gpu"` | you want the Neural Engine: `"all"` is ~1.3x faster and correct with the shipped C0 package (ANE-safe export). Production ShadeWave uses `"all"`. Never with older exports such as ft2 — see below |
 | `tile` | `768` | you are memory-constrained (smaller tiles, more of them). Must equal the exported tile size when `backend="coreml"` |
 | `overlap` | `64` | practically never; 64px of Hann overlap is what makes tiling seamless |
 | `chroma_cleanup` | `True` | you want the bare model output, e.g. to measure what the chroma pass contributes |
@@ -136,21 +136,58 @@ All are keyword-only arguments to `denoise()`.
 | `batch_size` | `1` | benchmarking non-M1 hardware. On this M1 larger batches are *slower* (b2 273s, b4 1014s, vs b1 237s) |
 | `amp_dtype` | `None` | benchmarking. fp16 autocast bought nothing here (247s vs 237s); use `backend="coreml"` for the real speedup |
 
-### Core ML: never use `compute_units="all"`
+### Core ML and the Neural Engine (`compute_units="all"`)
 
-`ALL` lets Core ML dispatch to the Apple Neural Engine, and the ANE computes
-this fp16 graph wrongly. On every one of the 23 validation tiles in
-`runs/phase5_speed/coreml/validation_report.json`, peak output values run
-1.25x–4.8x higher than the PyTorch reference (worst absolute per-pixel error
-8.7 on a scene whose true peak is 5.3) — visually, blown-out garbage. The same
-graph on `cpu_and_gpu` agrees with PyTorch to 0.018 max, which is just fp16
-rounding. `"all"` remains *selectable* so it can be re-benchmarked, but it is
-never a default anywhere in this codebase.
+`ALL` lets Core ML dispatch to the Apple Neural Engine. The Neural Engine
+gets two of this graph's ops wrong, and `scripts/export_coreml_nagi_v2.py`
+now rewrites both at export time with identical maths (the "ANE-safe" export,
+on by default; `--no-ane-safe` turns it off):
+
+1. LayerNorm's `(x - mu).pow(2)` is miscomputed from the first block on —
+   written as `d * d` it is correct.
+2. The decoder's 1x1 conv + PixelShuffle, fused on the Neural Engine, drifts on
+   extreme (hot-pixel class) inputs — written as reshape + permute it matches
+   the GPU.
+
+The shipped C0 package (`runs/phase5_speed/coreml/nagi_v2_l_ft2_t768_fp16.mlpackage`)
+is an ANE-safe export. On the Neural Engine it differs from the GPU by at most
+0.005–0.023 per pixel on the evaluation tiles (the same size as CPU vs GPU),
+reproduces the PyTorch evaluation numbers, and passes the seam and highlight
+checks. Speed is about 1.3x the GPU (40MP: 109 s vs 131 s model + pipeline;
+through ShadeWave 1.3–1.4x). Production ShadeWave runs it with `"all"`.
+
+Older exports (ft2, or `--no-ane-safe`) are corrupted by the Neural Engine:
+peaks 1.25x–4.8x higher than PyTorch on every one of 23 validation tiles
+(worst per-pixel error 8.7 on a scene whose true peak is 5.3). Run those only
+with `cpu_and_gpu`, which is still the library default because the Hugging
+Face copy may be such an older export.
 
 ## Measured quality and speed
 
-Model: NagiV2-L, 15.43M parameters
-(`runs/nagi_v2_l_ft2/nagi_v2_l_ft2_final.pt`).
+**Production model: C0** (since 2026-12-16). Same NagiV2-L architecture, 15.43M
+parameters; ft2 fine-tuned for 1500 iterations at learning rate 2e-5 on
+colour-correlated synthetic noise. File names stay `nagi_v2_l_ft2_*` because the
+loaders use them (`runs/nagi_v2_l_ft2/nagi_v2_l_ft2_final.pt` is C0; ft2 is kept in
+`runs/ft2_backup_20261216/`).
+
+C0 against ft2 on real tripod-burst pairs (noisy frame vs the mean of the other
+31 frames, hot pixels excluded; K-70 and X-T5 at ISO 1600–12800):
+
+| | ft2 | **C0** |
+|---|---|---|
+| PSNR, K-70 (20 tiles) | 41.30 dB | **42.67 dB** |
+| PSNR, K-70 held-out scenes | 44.21 dB | **45.68 dB** |
+| PSNR, X-T5 (20 tiles) | 39.00 dB | **42.25 dB** |
+| shadows lifted +4 stops, K-70 / X-T5 | 25.56 / 19.23 | **26.95 / 21.68** |
+| SIDD Validation | 39.030 dB | 38.982 dB |
+| fine 2–8 px pattern, K-70 / X-T5 | **0.607 / 0.628** | 0.557 / 0.518 |
+
+C0 is cleaner in flat areas and darks; ft2 keeps a little more fine
+low-contrast pattern (along with more noise). Faint 1–4 px texture that is
+buried in the noise of a single frame is not recovered by either (see the
+research record in `STATUS.md`).
+
+The figures below were measured on ft2 (v1.0) and are kept for reference.
 
 | benchmark | result |
 |---|---|
@@ -181,7 +218,8 @@ boundaries are indistinguishable from normal image content.
 
 | path | time |
 |---|---|
-| Core ML fp16 / `cpu_and_gpu` | **~83 s** (model 65 s + chroma 7.7 s + I/O ~10 s) |
+| Core ML fp16 / `cpu_and_gpu` | **~83 s** (model 65 s + chroma 7.7 s + I/O ~10 s) (ft2, 2026-08) |
+| C0, Core ML fp16 / `all` (Neural Engine) vs `cpu_and_gpu` | 105 s vs 137 s on the X-T5 Hydrangea 40MP frame through ShadeWave (2026-12-16, other load present) |
 | pure PyTorch / MPS | ~261 s |
 
 ## Requirements the pipeline satisfies
@@ -223,23 +261,26 @@ scripts/                      # Core ML export/validation, quality gates, superv
 tests/                        # unit tests (`pixi run test`)
 docs/                         # architecture + full research history — see docs/README.md
 runs/                         # checkpoints and delivered outputs (see below)
-benchmarks/                   # third-party teacher weights (NAFNet-w64, SCUNet)
-data/, SIDD_Medium_Srgb/, PolyU-…/   # datasets (local, not in git)
+benchmarks/                   # third-party teacher weights (moved out 2026-12-16)
+data/                         # SIDD validation .mat (training sets moved out 2026-12-16)
 ```
 
-`runs/` after the v1.0 cleanup:
+`runs/` after the 2026-12-16 cleanup:
 
 | path | what |
 |---|---|
-| `nagi_v2_l_ft2/nagi_v2_l_ft2_final.pt` | **the production checkpoint** |
-| `nagi_v2_l/nagi_v2_l_final.pt` | the Phase 1 base it was fine-tuned from (16 days of training) |
-| `phase5_speed/coreml/*.mlpackage` | exported Core ML graphs (fp16 and fp32, tile 768) |
-| `final_full/` | delivered full-resolution outputs + previews |
-| `baseline_v12/` | frozen legacy-pipeline reference used by the audit |
-| `audit/` | contact sheets and metrics behind `docs/nagi_v2_parameter_audit.md` |
+| `nagi_v2_l_ft2/nagi_v2_l_ft2_final.pt` | **the production checkpoint = C0** (name kept for the loaders) |
+| `phase5_speed/coreml/*.mlpackage` | C0 exported to Core ML (fp16 ANE-safe and fp32, tile 768) |
+| `ft2_backup_20261216/` | the previous production model ft2 (checkpoint, its Core ML exports, logs, validation reports) |
 
-Full-resolution diagnostic photos (noisy EXR plus PhotoLab / SCUNet
-references) live outside the repo at `~/ProjectData/test_photos`.
+The Phase 1 base (`nagi_v2_l`), `final_full/`, `baseline_v12/`, `audit/`,
+`benchmarks/` and the training datasets were moved out of the repo in the
+2026-12-16 cleanup (`~/nagi_to_delete/`, see `STATUS.md`). The diagnostic
+photos formerly in `~/ProjectData/test_photos` no longer exist there (only
+RAW/TIFF and `X-T5 Hydrangea.EXR` remain in
+`~/ResearchData/ShadeWave/Data used on App/test_photos`), so
+`scripts/validate_coreml_nagi_v2.py` and the gate scripts need their paths
+updated before they run again.
 
 ## Further reading
 

@@ -28,13 +28,17 @@ _tiled_forward` -- the coordinate grid, stride and window are imported from
 PyTorch path.
 
 .. warning::
-   **Never use ``compute_units="all"`` with an fp16 package.** ``ALL`` lets
-   Core ML dispatch to the Apple Neural Engine, which corrupts this graph:
-   on every one of the 23 validation tiles in
-   ``runs/phase5_speed/coreml/validation_report.json`` the fp16+ANE output
-   peaks 1.25x-4.8x higher than the PyTorch reference (worst absolute
-   per-pixel error 8.7 on a scene whose true peak is 5.3). The default here
-   is ``"cpu_and_gpu"`` and it must stay that way.
+   ``compute_units="all"`` (Apple Neural Engine) is safe **only** for packages
+   exported by the current ``scripts/export_coreml_nagi_v2.py`` (the default
+   "ANE-safe" export, which spells LayerNorm's ``pow(2)`` as ``d * d`` and
+   PixelShuffle as reshape + permute -- identical maths). The shipped C0
+   package is such an export: on the Neural Engine it matches the GPU to fp16
+   rounding and runs ~1.3x faster (production ShadeWave uses ``"all"``).
+   Older exports (ft2, ``--no-ane-safe``) are corrupted by the Neural Engine:
+   peaks 1.25x-4.8x higher than PyTorch on every validation tile (worst
+   per-pixel error 8.7 on a scene whose true peak is 5.3). Because the
+   Hugging Face copy may still be such an older export, the default here
+   stays ``"cpu_and_gpu"``.
 
 The exported graph has the in-graph HDR highlight guard permanently disarmed
 (``highlight_protect_strength=0.0`` at export time). The guard is a
@@ -80,12 +84,11 @@ DEFAULT_MLPACKAGE = (
 #: Environment variable that overrides :data:`DEFAULT_MLPACKAGE`.
 MLPACKAGE_ENV_VAR = "NAGI_DENOISE_COREML_PACKAGE"
 
-#: Selectable compute-unit strings. ``"all"`` is listed so it can be
-#: benchmarked, but it is NOT safe for fp16 packages -- see the module
-#: docstring's warning. It is never a default anywhere.
+#: Selectable compute-unit strings. ``"all"`` (Neural Engine) is safe only for
+#: ANE-safe exports such as the shipped C0 package -- see the module docstring.
 COMPUTE_UNITS = ("cpu_and_gpu", "cpu_only", "all")
 
-#: The only compute-unit setting validated for production output.
+#: Safe for every package, ANE-safe or not.
 DEFAULT_COMPUTE_UNITS = "cpu_and_gpu"
 
 
@@ -180,8 +183,8 @@ class CoreMLTiledDenoiser:
         tile: square tile size. ``None`` reads it from the model's input
             shape (the exported graph is static), which is what you want.
         compute_units: ``"cpu_and_gpu"`` (default), ``"cpu_only"``, or
-            ``"all"``. **``"all"`` corrupts fp16 output** -- see the module
-            docstring.
+            ``"all"``. ``"all"`` is correct only for ANE-safe exports (the
+            shipped C0 package) -- see the module docstring.
         size_multiple: the model's required size multiple (8 for NagiV2).
         warmup: run one dummy tile at construction so the one-off Core ML
             graph compile/load cost is not charged to the first real tile.

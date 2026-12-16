@@ -78,8 +78,9 @@ HF_REPO_ID = "uniuyuni/nagi_denoise"
 #: Human-facing URL, quoted in error messages for the manual-download route.
 HF_REPO_URL = f"https://huggingface.co/{HF_REPO_ID}"
 
-#: Production checkpoint (NagiV2-L, "Phase 2B"): filename on the Hub, which is
-#: also its basename in ``runs/nagi_v2_l_ft2/``.
+#: Production checkpoint filename (NagiV2-L). Since 2026-12-16 the file holds C0
+#: (ft2 fine-tuned on colour-correlated noise); the name is kept for the loaders.
+#: Also its basename in ``runs/nagi_v2_l_ft2/``.
 WEIGHTS_FILENAME = "nagi_v2_l_ft2_final.pt"
 
 #: In-repo location of the production checkpoint (step 3 for the torch path).

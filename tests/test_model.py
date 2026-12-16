@@ -261,6 +261,23 @@ def test_nagi_v2_input_highlight_guard_locks_highlights():
     assert torch.allclose(aux["output"][:, :, 8:16, 8:16], x[:, :, 8:16, 8:16], atol=1e-5)
 
 
+def test_ane_safe_export_rewrites_match_originals():
+    """The Neural Engine rewrites in the Core ML export must not change any value."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    import export_coreml_nagi_v2 as ex
+    from nagi_denoise.models.nagi_nr import LayerNorm2d
+
+    torch.manual_seed(0)
+    x = torch.randn(2, 32, 12, 10)
+    ps = torch.nn.PixelShuffle(2)(x)
+    assert torch.equal(ex._PixelShuffleViaReshape(2)(x), ps)
+    ln = LayerNorm2d(32)
+    with torch.no_grad():
+        ln.weight.uniform_(0.5, 1.5)
+        ln.bias.uniform_(-0.5, 0.5)
+    assert torch.allclose(ex._layernorm_mul_forward(ln, x * 7), ln(x * 7), atol=1e-6, rtol=1e-6)
+
+
 if __name__ == "__main__":
     test_forward_shape_and_dtype()
     test_size_must_be_multiple_of_8()
@@ -278,4 +295,5 @@ if __name__ == "__main__":
     test_nagi_v2_chroma_branch_identity_init()
     test_nagi_v2_chroma_smooth_branch_identity_init()
     test_nagi_v2_input_highlight_guard_locks_highlights()
+    test_ane_safe_export_rewrites_match_originals()
     print("all tests passed")

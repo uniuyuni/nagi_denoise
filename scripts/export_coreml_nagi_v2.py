@@ -1,5 +1,10 @@
 """Phase 5 Stage B: export the production NagiV2-L checkpoint to Core ML.
 
+By default the export is "ANE-safe": LayerNorm2d's pow(2) and the decoder's
+nn.PixelShuffle are rewritten with identical maths so the Apple Neural Engine
+(compute_units="all") computes the graph correctly; see docs/architecture.md.
+`--no-ane-safe` exports the graph as-is (GPU/CPU only).
+
 Exports a FIXED-TILE-SIZE (default 768x768, batch 1) `mlprogram` graph so the
 resulting model can be dropped into the exact same Hann-window tiling scheme
 used by `nagi_denoise.infer.Denoiser._tiled_forward` (see
@@ -8,7 +13,7 @@ the Core ML model instead of the PyTorch one).
 
 Why the in-graph HDR highlight guard is left disabled at export time:
 `NagiV2.highlight_protect_strength` defaults to 0.0 on the production
-checkpoint (`runs/nagi_v2_l_ft2/nagi_v2_l_ft2_final.pt`) -- the production
+checkpoint (`runs/nagi_v2_l_ft2/nagi_v2_l_ft2_final.pt`, C0 since 2026-12-16) -- the production
 pipeline (`nagi_denoise/pipeline/denoise.py::denoise`) only arms it
 dynamically, per-call, with a threshold computed from the *whole* input
 image. That can't be baked into a fixed traced graph. But the guard
@@ -119,9 +124,60 @@ class _TraceWrapper(torch.nn.Module):
         return self.model(x, return_aux=False)
 
 
-def _load_wrapped_model(weights: str) -> torch.nn.Module:
+class _PixelShuffleViaReshape(torch.nn.Module):
+    """``nn.PixelShuffle`` rewritten as reshape + permute (identical values).
+
+    The Apple Neural Engine fuses the decoder's 1x1 conv + PixelShuffle and the
+    fused op drifts on extreme input pixels (hot-pixel class): up to 0.14 per
+    pixel against the GPU. Spelled out as reshape + permute it matches the GPU
+    to fp16 rounding (max 0.005-0.023, the same as CPU vs GPU).
+    """
+
+    def __init__(self, factor: int):
+        super().__init__()
+        self.factor = int(factor)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        r = self.factor
+        b, c, h, w = (int(v) for v in x.shape)
+        x = x.reshape(b, c // (r * r), r, r, h, w).permute(0, 1, 4, 2, 5, 3)
+        return x.reshape(b, c // (r * r), h * r, w * r)
+
+
+def _layernorm_mul_forward(self, x: torch.Tensor) -> torch.Tensor:
+    """``LayerNorm2d.forward`` with ``d * d`` instead of ``d.pow(2)`` (identical values).
+
+    The Neural Engine computes ``pow(2)`` wrongly; with it the very first
+    normalisation of the network is already corrupted, which is the "peaks run
+    1.25x-4.8x high under compute_units=all" defect of the older exports.
+    """
+    mu = x.mean(dim=1, keepdim=True)
+    d = x - mu
+    var = (d * d).mean(dim=1, keepdim=True)
+    return (d / torch.sqrt(var + self.eps)) * self.weight.view(1, -1, 1, 1) + self.bias.view(1, -1, 1, 1)
+
+
+@contextlib.contextmanager
+def _ane_safe_layernorm():
+    """Scope the LayerNorm2d rewrite to tracing, like ``_asinh_via_log_sqrt``."""
+    from nagi_denoise.models.nagi_nr import LayerNorm2d
+
+    orig = LayerNorm2d.forward
+    LayerNorm2d.forward = _layernorm_mul_forward
+    try:
+        yield
+    finally:
+        LayerNorm2d.forward = orig
+
+
+def _load_wrapped_model(weights: str, ane_safe: bool = True) -> torch.nn.Module:
     dn = Denoiser.load(weights, device="cpu")
     model = dn.model.eval()
+    if ane_safe:
+        for up in model.ups:
+            for i, mod in enumerate(up):
+                if isinstance(mod, torch.nn.PixelShuffle):
+                    up[i] = _PixelShuffleViaReshape(mod.upscale_factor)
     for p in model.parameters():
         p.requires_grad_(False)
     return _TraceWrapper(model)
@@ -147,16 +203,17 @@ def _example_input(tile: int, seed: int = 0) -> torch.Tensor:
     return x.float()
 
 
-def export_one(weights: str, tile: int, precision: str, opset_target: str) -> dict:
+def export_one(weights: str, tile: int, precision: str, opset_target: str, ane_safe: bool = True) -> dict:
     assert precision in ("fp16", "fp32")
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     out_path = OUT_DIR / f"nagi_v2_l_ft2_t{tile}_{precision}.mlpackage"
 
-    wrapped = _load_wrapped_model(weights)
+    wrapped = _load_wrapped_model(weights, ane_safe)
     example = _example_input(tile)
 
     t0 = time.perf_counter()
-    with torch.no_grad(), _asinh_via_log_sqrt():
+    ln_ctx = _ane_safe_layernorm() if ane_safe else contextlib.nullcontext()
+    with torch.no_grad(), _asinh_via_log_sqrt(), ln_ctx:
         traced = torch.jit.trace(wrapped, example, check_trace=True)
     t_trace = time.perf_counter() - t0
     print(f"[{precision}] torch.jit.trace: {t_trace:.1f}s")
@@ -200,13 +257,18 @@ def main() -> None:
         "enums for the macOS deployment target too); iOS18 == macOS15, this "
         "machine's OS (`sw_vers` -> ProductVersion 15.7.7).",
     )
+    ap.add_argument(
+        "--no-ane-safe", action="store_true",
+        help="export the graph as-is (pow(2) LayerNorm, nn.PixelShuffle). Such a "
+        "package is corrupted by the Neural Engine, so only run it with cpu_and_gpu.",
+    )
     args = ap.parse_args()
 
     precisions = ["fp16", "fp32"] if args.precision == "both" else [args.precision]
     results = []
     for prec in precisions:
         try:
-            results.append(export_one(args.weights, args.tile, prec, args.deployment_target))
+            results.append(export_one(args.weights, args.tile, prec, args.deployment_target, not args.no_ane_safe))
         except Exception as exc:  # noqa: BLE001
             print(f"[{prec}] EXPORT FAILED: {type(exc).__name__}: {exc}")
             raise

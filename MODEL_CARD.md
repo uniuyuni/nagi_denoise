@@ -27,11 +27,13 @@ deterministic — same bytes in, same bytes out.
 
 | file | size | what it is |
 |---|---|---|
-| `nagi_v2_l_ft2_final.pt` | 236 MB | the production PyTorch checkpoint |
-| `nagi_v2_l_ft2_t768_fp16.mlpackage/` | 30 MB | Core ML export, 768px tile, fp16 — the fast path |
-| `nagi_v2_l_ft2_t768_fp32.mlpackage/` | 59 MB | Core ML export, 768px tile, fp32 |
+| `nagi_v2_l_ft2_final.pt` | 236 MB | the production PyTorch checkpoint (**C0** since 2026-12-16) |
+| `nagi_v2_l_ft2_t768_fp16.mlpackage/` | 30 MB | C0, Core ML, 768px tile, fp16, ANE-safe — the fast path (GPU or Neural Engine) |
+| `nagi_v2_l_ft2_t768_fp32.mlpackage/` | 59 MB | C0, Core ML, 768px tile, fp32 |
 
-The `.mlpackage` assets are directories, stored here as folders of files.
+The `.mlpackage` assets are directories, stored here as folders of files. The
+file names keep `ft2` because the loaders look for them; the contents are C0.
+The previous model (ft2, v1.0) remains in this repo's history.
 
 ## Usage
 
@@ -58,17 +60,19 @@ resolve_weights()             # -> Path to nagi_v2_l_ft2_final.pt
 resolve_coreml_package()      # -> Path to the fp16 .mlpackage
 ```
 
-## ⚠️ Core ML: never use `compute_units="all"`
+## Core ML and the Neural Engine
 
-`ALL` lets Core ML dispatch to the Apple Neural Engine, and **the ANE computes
-this fp16 graph wrongly**. On every one of the 23 validation tiles, peak
-output values run **1.25x–4.8x higher** than the PyTorch reference — worst
-absolute per-pixel error **8.7 on a scene whose true peak is 5.3**. Visually
-this is blown-out garbage, not a subtle numerical difference.
+The fp16 package here is an **ANE-safe export**: two ops the Apple Neural
+Engine gets wrong are rewritten at export time with identical maths
+(LayerNorm's `pow(2)` as `d * d`; PixelShuffle as reshape + permute). With it,
+`compute_units="all"` (Neural Engine) matches the GPU to fp16 rounding (max
+0.005–0.023 per pixel on the evaluation tiles) and is about **1.3x faster**
+than `cpu_and_gpu`. The library default is still `cpu_and_gpu`.
 
-The same graph on `cpu_and_gpu` agrees with PyTorch to **0.018** max, which is
-just fp16 rounding. `cpu_and_gpu` is the default in this project and it must
-stay that way.
+Older exports (the ft2 v1.0 package, or `--no-ane-safe`) must **not** be run
+with `"all"`: the Neural Engine corrupts them (peaks 1.25x–4.8x higher than
+PyTorch on all 23 validation tiles, worst per-pixel error 8.7 on a scene whose
+true peak is 5.3).
 
 ## Training data
 
@@ -98,7 +102,27 @@ normal field, with the blur sigma sampled uniformly per image over
 it — sigma 0.5 / 0.7 / 0.9 → lag-1 0.005 / 0.217 / 0.365 — puts sigma ≈ 0.7 on
 the real X-T5 figure and sigma ≈ 0.9 in the PolyU range.
 
-## Measured results
+## C0 (current) vs ft2 (v1.0)
+
+C0 is ft2 fine-tuned for 1500 iterations at learning rate 2e-5 on
+colour-correlated synthetic noise (same architecture, same training-data
+licences). Measured on real tripod-burst pairs from a Pentax K-70 and a
+Fujifilm X-T5 at ISO 1600–12800 (noisy frame vs the mean of the other 31
+frames, hot pixels excluded):
+
+| | ft2 | **C0** |
+|---|---|---|
+| PSNR, K-70 | 41.30 dB | **42.67 dB** |
+| PSNR, K-70 held-out scenes | 44.21 dB | **45.68 dB** |
+| PSNR, X-T5 | 39.00 dB | **42.25 dB** |
+| shadows lifted +4 stops, K-70 / X-T5 | 25.56 / 19.23 dB | **26.95 / 21.68 dB** |
+| SIDD Validation | 39.030 dB | 38.982 dB |
+| fine 2–8 px pattern, K-70 / X-T5 | **0.607 / 0.628** | 0.557 / 0.518 |
+
+C0 is cleaner in flat areas and shadows; ft2 keeps a little more faint fine
+pattern, together with more noise. The measurements below were made on ft2.
+
+## Measured results (ft2, v1.0)
 
 | benchmark | result |
 |---|---|

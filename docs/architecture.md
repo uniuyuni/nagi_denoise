@@ -256,12 +256,12 @@ geometry cannot drift from the PyTorch path.
 `coremltools` is imported lazily, only when a `CoreMLTiledDenoiser` is
 constructed. `import nagi_denoise` works without it.
 
-### Numerical agreement, and the ANE warning
+### Numerical agreement, and the Neural Engine
 
-Validated over 23 real ROI tiles including the historical failure modes (Occi
-hair, Cat whiskers, Ice blue shadows, Dance HDR peak) —
-`scripts/validate_coreml_nagi_v2.py`, results in
-`runs/phase5_speed/coreml/validation_report.json`:
+ft2 v1.0 export, validated over 23 real ROI tiles including the historical
+failure modes (Occi hair, Cat whiskers, Ice blue shadows, Dance HDR peak) —
+`scripts/validate_coreml_nagi_v2.py`, results now in
+`runs/ft2_backup_20261216/phase5_speed_coreml/validation_report.json`:
 
 | precision | compute units | worst abs diff vs PyTorch | peak-value ratio |
 |---|---|---:|---|
@@ -270,18 +270,28 @@ hair, Cat whiskers, Ice blue shadows, Dance HDR peak) —
 | fp16 | `cpu_and_gpu` | 0.018 | 1.000–1.002 |
 | **fp16** | **`all`** | **8.7** | **1.25–4.83** |
 
-> **Never run the fp16 package with `compute_units="all"`.**
-> `ALL` permits dispatch to the Apple Neural Engine, and the ANE computes this
-> graph wrongly: peak output values run 1.25x to 4.8x high on **every** one of
-> the 23 validation tiles — a worst-case per-pixel error of 8.7 on a scene
-> whose true peak is 5.3. That is not rounding; it is corruption, and it looks
-> like it. fp32 under `ALL` is unaffected only because fp32 does not dispatch
-> to the ANE at all.
+The fp16 + Neural Engine corruption was traced (2026-12-16) to two ops, both
+now rewritten by `scripts/export_coreml_nagi_v2.py` with identical maths
+(the default "ANE-safe" export; `--no-ane-safe` restores the old graph):
 
-The default everywhere in this codebase is `cpu_and_gpu`, and
-`nagi_denoise.coreml.resolve_compute_units` raises on unrecognised names rather
-than falling back, so a typo can never silently select the ANE. `"all"` remains
-selectable purely so the finding can be re-measured.
+1. `LayerNorm2d`'s `(x - mu).pow(2)` — the Neural Engine computes `pow(2)`
+   wrongly, so the very first normalisation is already corrupted and every
+   later layer inherits it. Activations stay well inside fp16 range (max ~14,
+   variance min 1.8e-4), so this is not an overflow. Written as `d * d` it is
+   correct.
+2. The decoder's 1x1 conv + `PixelShuffle`. Fused on the Neural Engine it
+   drifts (up to 0.14) on extreme, hot-pixel-class inputs; when the
+   intermediate is materialised the drift disappears. Written as reshape +
+   permute it matches the GPU.
+
+C0's ANE-safe fp16 package on `cpu_and_neural_engine` vs `cpu_and_gpu`: max
+0.005–0.023 per pixel on the evaluation tiles (CPU vs GPU differ by
+0.02–0.06), evaluation PSNR identical to PyTorch, seams and highlight
+retention (0.9986) pass, ~1.3x faster. Production ShadeWave runs it with
+`"all"`. The library default stays `cpu_and_gpu`, because an older export
+(e.g. the ft2 package still on the Hugging Face Hub) is corrupted by the
+Neural Engine. `nagi_denoise.coreml.resolve_compute_units` raises on
+unrecognised names rather than falling back.
 
 fp16 on `cpu_and_gpu` is the shipped fast path: 0.018 max per-pixel difference
 against the fp32 PyTorch reference is fp16 rounding, and the Core ML quality

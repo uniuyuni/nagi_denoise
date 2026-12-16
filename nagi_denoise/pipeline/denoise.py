@@ -255,10 +255,11 @@ def denoise(
             then ``runs/phase5_speed/coreml/``, then the HF cache, then a
             download).
         coreml_compute_units: "cpu_and_gpu" (default), "cpu_only", or "all".
-            **Never use "all" with an fp16 package**: it lets Core ML
-            dispatch to the Apple Neural Engine, which corrupts this graph --
-            peak values run 1.25x-4.8x high on every validation tile. The
-            default is the only setting validated for production output.
+            "all" lets Core ML use the Apple Neural Engine (~1.3x faster).
+            It is correct only with ANE-safe exports (the shipped C0 package,
+            or anything exported by the current export script); older
+            exports such as ft2 come out corrupted (peaks 1.25x-4.8x high).
+            See ``nagi_denoise/coreml.py``.
         tile: square tile size for tiled inference. See ``Denoiser`` for the
             Hann-window seam-free tiling scheme. With ``backend="coreml"``
             this must match the exported graph's fixed tile size (768).
@@ -467,8 +468,9 @@ def main() -> None:
     ap.add_argument(
         "--coreml-compute-units", default="cpu_and_gpu",
         choices=["cpu_and_gpu", "cpu_only", "all"],
-        help="Core ML compute units. Do NOT use 'all' with an fp16 package: the "
-             "Neural Engine corrupts this graph (peak values run 1.25-4.8x high).",
+        help="Core ML compute units. 'all' (Neural Engine, ~1.3x faster) is correct "
+             "only with ANE-safe exports such as the shipped C0 package; older "
+             "exports (ft2) are corrupted by the Neural Engine.",
     )
     ap.add_argument("--tile", type=int, default=768)
     ap.add_argument("--overlap", type=int, default=64)
