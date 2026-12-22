@@ -5,8 +5,8 @@ Sends four things to ``uniuyuni/nagi_denoise``:
 
     MODEL_CARD.md                                 -> README.md
     runs/nagi_v2_l_c0/nagi_v2_l_c0_final.pt     -> nagi_v2_l_c0_final.pt
-    runs/phase5_speed/coreml/..._fp16.mlpackage/  -> ..._fp16.mlpackage/   (folder)
-    runs/phase5_speed/coreml/..._fp32.mlpackage/  -> ..._fp32.mlpackage/   (folder)
+    runs/nagi_v2_l_c0/..._fp16.mlpackage/  -> ..._fp16.mlpackage/   (folder)
+    runs/nagi_v2_l_c0/..._fp32.mlpackage/  -> ..._fp32.mlpackage/   (folder)
 
 The layout matches what ``nagi_denoise.assets`` expects: the checkpoint is a
 single file at the repo root (``hf_hub_download``), and each ``.mlpackage`` is

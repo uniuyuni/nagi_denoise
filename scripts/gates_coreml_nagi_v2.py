@@ -53,7 +53,7 @@ from nagi_denoise.pipeline.probe import read_image  # noqa: E402
 TEST_PHOTOS = Path("/Users/uniuyuni/ProjectData/test_photos")
 OCCI = TEST_PHOTOS / "X-T5 Occi noisy.EXR"
 ROOM = TEST_PHOTOS / "X-T5 Room.EXR"
-COREML_DIR = REPO_ROOT / "runs" / "phase5_speed" / "coreml"
+COREML_DIR = REPO_ROOT / "runs" / "nagi_v2_l_c0"
 
 REFERENCE = {
     "selectivity_pt": None,  # filled from a same-methodology PT run by the caller for a fair diff

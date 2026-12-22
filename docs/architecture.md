@@ -4,7 +4,7 @@ How the shipped pipeline works, and why each part is shaped the way it is.
 Every number here was measured; the raw evidence is in
 `docs/nagi_v2_parameter_audit.md` (parameter sweeps over all 8 diagnostic
 scenes), `runs/audit/` (contact sheets and metrics) and
-`runs/phase5_speed/coreml/` (Core ML validation and timing).
+`_obsolete-20261223/runs/ft2_backup_20261216/phase5_speed_coreml/` (ft2-era Core ML validation and timing).
 
 Code: `nagi_denoise/pipeline/denoise.py` (`denoise()`),
 `nagi_denoise/infer.py` (tiling), `nagi_denoise/models/nagi_v2.py` (network),
@@ -153,7 +153,7 @@ would learn *where* invented detail is safe.
   abort criterion and fired.
 
 Both experiments are in `docs/perfect_nr_experiment_log.md`; their configs
-(`configs/nagi_v2_l_ft5.yaml`) and code remain in git, their bulky outputs do
+(`_obsolete-20261223/configs/nagi_v2_l_ft5.yaml`, moved 2026-12-23) and code remain, their bulky outputs do
 not. The head is kept in the architecture, and `denoise(detail_strength=...)`
 is wired through to `model.detail_scale`, so a future checkpoint that opens the
 gate needs no pipeline change. Today the knob is a documented no-op.
@@ -261,7 +261,7 @@ constructed. `import nagi_denoise` works without it.
 ft2 v1.0 export, validated over 23 real ROI tiles including the historical
 failure modes (Occi hair, Cat whiskers, Ice blue shadows, Dance HDR peak) —
 `scripts/validate_coreml_nagi_v2.py`, results now in
-`runs/ft2_backup_20261216/phase5_speed_coreml/validation_report.json`:
+`_obsolete-20261223/runs/ft2_backup_20261216/phase5_speed_coreml/validation_report.json`:
 
 | precision | compute units | worst abs diff vs PyTorch | peak-value ratio |
 |---|---|---:|---|
@@ -295,7 +295,7 @@ unrecognised names rather than falling back.
 
 fp16 on `cpu_and_gpu` is the shipped fast path: 0.018 max per-pixel difference
 against the fp32 PyTorch reference is fp16 rounding, and the Core ML quality
-gates (`runs/phase5_speed/coreml/gates_fp16_cpu_and_gpu.json`) pass — HDR
+gates (`_obsolete-20261223/runs/ft2_backup_20261216/phase5_speed_coreml/gates_fp16_cpu_and_gpu.json`, ft2) pass — HDR
 highlight retention 1.0000, seam check pass.
 
 `backend="torch"` remains the default and the reference. Every quality number

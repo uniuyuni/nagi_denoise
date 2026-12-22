@@ -37,7 +37,7 @@ from nagi_denoise.pipeline.probe import read_image  # noqa: E402
 
 TEST_PHOTOS = Path("/Users/uniuyuni/ProjectData/test_photos")
 OCCI = TEST_PHOTOS / "X-T5 Occi noisy.EXR"
-COREML_DIR = REPO_ROOT / "runs" / "phase5_speed" / "coreml"
+COREML_DIR = REPO_ROOT / "runs" / "nagi_v2_l_c0"
 
 CU_MAP = {
     "cpu_and_gpu": ct.ComputeUnit.CPU_AND_GPU,

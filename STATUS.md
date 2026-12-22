@@ -1,11 +1,12 @@
 # nagi_denoise 共通ステータス
 
-更新：2026-12-16。ShadeWave 本体から切り離して開発する。版 1.2.0。
+更新：2026-12-23。ShadeWave 本体から切り離して開発する。版 1.2.0。
 
 ## 概要・環境
 
 - 実写の高 ISO 写真向けのブラインドノイズ除去 (NagiV2-L)。macOS／Apple Silicon、pixi。**本番の重みは C0 (2026-12-16 から、Neural Engine 版)**。v1.0 (ft2) は公開済み。ft2 はリポジトリの `runs/ft2_backup_20261216/` と ShadeWave の `checkpoints/nagi_denoise/ft2_backup_20261216/` に控え。
-- 本番のファイル名は 1.2.0 から C0 の名前 (`nagi_v2_l_c0_final.pt`、`nagi_v2_l_c0_t768_fp16/fp32.mlpackage`)。リポジトリは `runs/nagi_v2_l_c0/` と `runs/phase5_speed/coreml/`。HF には旧名 (ft2 の名前、中身は C0) も互換用に残す。CoreML の書き出し (`scripts/export_coreml_nagi_v2.py`) は既定で Neural Engine 対応 (LayerNorm の pow(2)→d*d、PixelShuffle→reshape+permute)。ShadeWave は compute units "all" (commit 07c450b)。戻し方は下の 12/16 の項。
+- 2026-12-23 の整理 (本人承認、mv のみ、未コミット): 役目を終えたもの約 91 MB を `_obsolete-20261223/` に集めた (一覧は同フォルダの README.md)。ft2 の CoreML 版と測定 (`runs/ft2_backup_20261216/phase5_speed_coreml/`、ft2 の .pt から `--no-ane-safe` で作り直せる)、`runs/phase5_speed/speed.json`、参照のない古いスクリプト 8 本 (train_supervisor*.sh、eval_phase4b.py、phase5_batch_probe.py、phase5_profile.py)、古い設定 5 つ (nagi_nr_m、nagi_v2_l_smoke/ft/ft3/ft5)。文書・設定の参照 4 か所を新しい場所に直した。残したもの: ft2 の .pt と学習ログ、`data/` の SIDD 評価データ (本人「今のまま残す」、eval-sidd 専用)。続けて本人「参照も直して移す」で、C0 の CoreML (fp16/fp32 mlpackage) を `runs/phase5_speed/coreml/` → `runs/nagi_v2_l_c0/` へ移し (重複の README は `_obsolete-20261223/` へ、空の phase5_speed は rmdir)、assets.py・coreml.py・pipeline/denoise.py・CoreML の 4 スクリプト・upload_to_hf.py・README・docs の参照を直した。版 1.2.1 (pyproject・pixi)。前からの壊れた参照 (docs の validation_report.json・gates json) は ft2 の控え `_obsolete-20261223/runs/ft2_backup_20261216/phase5_speed_coreml/` に向けた。ShadeWave は自分の checkpoints を使うので影響なし。コミット済み (1.2.1、push なし)。その後 `_obsolete-20261223/` は本人がゴミ箱へ移した (`~/.Trash/_obsolete-20261223`、一覧は中の README.md)。文書中の `_obsolete-20261223/...` のパス (ft2 の検証結果など) はゴミ箱を空にすると辿れなくなる。既知の不具合 (今回の外): pixi タスク train-v2-l/s・precompute-teacher・eval-sidd-nafnet/scunet は 12/16 に外へ移した SIDD_Medium_Srgb・benchmarks を指したままで動かない。
+- 本番のファイル名は 1.2.0 から C0 の名前 (`nagi_v2_l_c0_final.pt`、`nagi_v2_l_c0_t768_fp16/fp32.mlpackage`)。リポジトリは `runs/nagi_v2_l_c0/` (1.2.1 から .pt と mlpackage を同じフォルダに。それまでの mlpackage は `runs/phase5_speed/coreml/`)。HF には旧名 (ft2 の名前、中身は C0) も互換用に残す。CoreML の書き出し (`scripts/export_coreml_nagi_v2.py`) は既定で Neural Engine 対応 (LayerNorm の pow(2)→d*d、PixelShuffle→reshape+permute)。ShadeWave は compute units "all" (commit 07c450b)。戻し方は下の 12/16 の項。
 - 全経緯の記録: `~/ResearchData/nagi_denoise_archive/REPORT.md`。研究用の試作・データは 2026-12-16 の整理で `~/nagi_to_delete/` に移した (この文書中の `/Users/uniuyuni/Prototype/nagi_denoise/` のパスは整理前のもの)。
 - ShadeWave 側は `ShadeWave/external/nagi_denoise`（別クローン、コミット 4f95827、未更新）と `ShadeWave/checkpoints/nagi_denoise/`（本番の重み）を使う。
 
@@ -219,10 +220,10 @@
       - 本人の判定 (12/15 19:57、本人のメッセージ): 「SCUNetも全然ダメでしょ。実際問題として、AINRをやる意味があるのかどうかすら問われてます。連写で正解が出せるのならばそれを越えないとだめ。設計して」→ SCUNet も不採用。目標 = 連写の正解を越えること。
       - 確認中 (本人の返事待ち): 1 枚からは 31 枚平均を理屈の上で越えられない (1–2px の入力 SNR 0.3–0.6) ことを説明し、(A) 連写合成型 (4〜8 枚で 31 枚平均を越える)、(B) 1 枚型 (情報のない細部は諦める)、(C) 両方、のどれかと、ShadeWave で連写 RAW (手持ち含む) を入力にしてよいかを質問。答えを受けて設計書 → Fable レビュー → 本人承認。
       - 本人 (12/15 22:13、本人のメッセージ): 「連写のRAWを入力するって、それ無理」→ 連写 RAW 入力の設計 (A・C) は不採用。入力は 1 枚の RAW のみ。
-      - 本人の「設計して」を受けて、1 枚型の作り直し設計の下書きを Fable に依頼中 (書き先 `docs/design/redesign_single_frame_20261215.md`、コード・GPU なし)。中継によれば、本人には別に選択肢 (C0 を本番へ / 0 から学習 / AI NR をやめる) が出ていて回答待ち。下書きは本人の回答に合わせて使う。
+      - 本人の「設計して」を受けて、1 枚型の作り直し設計の下書きを Fable に依頼中 (書き先 `docs/redesign_single_frame_20261215.md`、コード・GPU なし)。中継によれば、本人には別に選択肢 (C0 を本番へ / 0 から学習 / AI NR をやめる) が出ていて回答待ち。下書きは本人の回答に合わせて使う。
       - 本人 (12/15 22:17):「諦めたらそこで試合終了ですよ」→ 1 枚入力のまま改良を続ける。
       - 物差し (`step3/eval/oracle.py`、CPU、学習なし、入力 1 枚の線形変換で正解は重みだけ): O-B = 場所ごとの模様の強さを知る理想 (tag oracle)、O-A = 16px の塊ごとに正解の係数を知る天井 (oracleX)。結果は設計書 1.3。要点: SCUNet は数字で O-B とほぼ同じ (木・石で O-B の 9 割前後)、O-B は平坦部の漏れが C0 より大きい、色の物差しは SNR≈0 の窓で崩れ未確定。ビュアー (非公開): https://claude.ai/artifact/Bfr1PEzyhNW8jVALq46Hqd (元 `step3/eval/views/oracle/`)。一時出力 (oracle・oracleX・scunet、約 1 GB) は `~/.Trash/oracle_tmp_20261215/` (再生成可)。
-      - 設計書の下書き: `docs/design/redesign_single_frame_20261215.md` (Fable が執筆、1.2・1.3 と案 A の見込み・合格基準は物差しの結果で書き換え)。判断点 1 = 本人が O-B / O-A の絵を見て使えるか。本人への質問 8 個は設計書 5 章。EGM レビューと本人承認が実装の前提。
+      - 設計書の下書き: `docs/redesign_single_frame_20261215.md` (Fable が執筆、1.2・1.3 と案 A の見込み・合格基準は物差しの結果で書き換え)。判断点 1 = 本人が O-B / O-A の絵を見て使えるか。本人への質問 8 個は設計書 5 章。EGM レビューと本人承認が実装の前提。
       - 本人 (12/15 23:01): 「撮るのはあまり期待しないで。K-70 は修理中で手元にない」「32 枚全てとその正解の 32 対で学習じゃダメなの？」→ 回答: できる・やる (今の N1 は 1 場面 4 枚だけ)。ノイズの見本は 8 倍になるが模様の種類は増えない (連写は実質 5〜6 場面) ので、きれいな写真 + 本物から測ったノイズの対で補う。32 対のタイルは約 10〜15 GB の見込みで、作る前に容量を確認する。質問中: 学習に使ってよい手持ちの低感度 RAW (X-T5・K-70) があるか、なければ公開データ。
       - 本人 (12/15 23:08〜23:12): 撮影には行ける (天気・肌・低 ISO の NR・絞りを質問、回答済み: 無風が最優先、通行人は不可、低 ISO は NR なしで縮小して使う、F5.6〜F8)。
       - **中止 (12/15 23:14、本人):「ちなみに、さっきの天井でも物足りないと思っているので、撮影に行く前に、やめますって言ってくれた方が助かるんだけど」** → 天井 (O-A、正解の係数を知るずるあり) でも足りない = 「1 枚 RAW・偽模様なし・正解並みの細部」は情報の量の壁で同時に満たせない。作り直しの設計・準備・撮影は中止 (中継の指示とも一致)。本人には「この目標のための撮影はやめてください」と、残る選択肢 (C0 のまま使う / 条件のどれかを緩める / AI NR を終える) を伝えた。物差しを見せる前に言うべきだったことも謝った。GPU・ダウンロードはしない。C0 の本番差し替えは以前の決定のまま保留 (本人の声がかかるまで何もしない)。

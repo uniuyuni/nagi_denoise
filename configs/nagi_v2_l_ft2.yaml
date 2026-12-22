@@ -28,7 +28,7 @@
 #   noise) is disabled, and there is no weak-teacher section (PL is unusable
 #   as a pixel-level teacher).
 #
-# Run (usually via scripts/train_supervisor_ft2.sh, not directly):
+# Run (formerly via scripts/train_supervisor_ft2.sh, now in _obsolete-20261223/scripts/):
 #   pixi run python -m nagi_denoise.train.train_v2 \
 #       --config configs/nagi_v2_l_ft2.yaml --sidd-root SIDD_Medium_Srgb \
 #       --output runs/nagi_v2_l_ft2 --device mps --ckpt-prefix nagi_v2_l_ft2 \

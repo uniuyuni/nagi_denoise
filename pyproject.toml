@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nagi-denoise"
-version = "1.2.0"
+version = "1.2.1"
 description = "Nagi Denoise: ultra-lightweight HDR-aware blind image denoiser (models + training + inference + benchmark harness)."
 readme = "README.md"
 requires-python = ">=3.10"

@@ -92,7 +92,7 @@ COREML_FP16_PACKAGE = "nagi_v2_l_c0_t768_fp16.mlpackage"
 COREML_FP32_PACKAGE = "nagi_v2_l_c0_t768_fp32.mlpackage"
 
 #: In-repo directory holding the exported packages (step 3 for the Core ML path).
-REPO_COREML_DIR = REPO_ROOT / "runs" / "phase5_speed" / "coreml"
+REPO_COREML_DIR = REPO_ROOT / "runs" / "nagi_v2_l_c0"
 
 #: Overrides the checkpoint path globally (step 2 for the torch path).
 WEIGHTS_ENV_VAR = "NAGI_DENOISE_WEIGHTS"

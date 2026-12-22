@@ -252,7 +252,7 @@ def denoise(
             ``None`` resolves it through
             :func:`nagi_denoise.assets.resolve_coreml_package`, in the same
             order as ``weights`` above (``$NAGI_DENOISE_COREML_PACKAGE``,
-            then ``runs/phase5_speed/coreml/``, then the HF cache, then a
+            then ``runs/nagi_v2_l_c0/``, then the HF cache, then a
             download).
         coreml_compute_units: "cpu_and_gpu" (default), "cpu_only", or "all".
             "all" lets Core ML use the Apple Neural Engine (~1.3x faster).

@@ -3,7 +3,7 @@ authors = ["Nagi NR"]
 channels = ["conda-forge"]
 name = "nagi-denoise"
 platforms = ["osx-arm64"]
-version = "1.2.0"
+version = "1.2.1"
 
 [dependencies]
 python = "3.11.*"

@@ -54,7 +54,7 @@ sys.path.insert(0, str(REPO_ROOT))
 from nagi_denoise.infer import Denoiser  # noqa: E402
 from nagi_denoise.pipeline.denoise import PRODUCTION_WEIGHTS  # noqa: E402
 
-OUT_DIR = REPO_ROOT / "runs" / "phase5_speed" / "coreml"
+OUT_DIR = REPO_ROOT / "runs" / "nagi_v2_l_c0"
 
 
 @contextlib.contextmanager

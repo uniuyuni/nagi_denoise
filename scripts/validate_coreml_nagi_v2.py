@@ -15,7 +15,7 @@ against the PyTorch-MPS reference, run through BOTH exported precisions
 (fp16, fp32), each under both `cpu_and_gpu` and `all` compute units (4
 Core ML configurations per tile). It also renders visual crops (input /
 PT ref / Core ML / abs-diff heatmap) for the failure-mode ROIs into
-`runs/phase5_speed/coreml/` so a human can eyeball thin-line corruption or
+`runs/nagi_v2_l_c0/` so a human can eyeball thin-line corruption or
 local colour breakage directly, not just trust an aggregate number.
 
 Usage:
@@ -43,7 +43,7 @@ from nagi_denoise.pipeline.probe import read_image  # noqa: E402
 from nagi_denoise.transforms import linear_to_srgb  # noqa: E402
 
 TEST_PHOTOS = Path("/Users/uniuyuni/ProjectData/test_photos")
-COREML_DIR = REPO_ROOT / "runs" / "phase5_speed" / "coreml"
+COREML_DIR = REPO_ROOT / "runs" / "nagi_v2_l_c0"
 TILE = 768
 
 # (label, scene file, tile top-left x, tile top-left y, is a failure-mode ROI?)

@@ -44,7 +44,7 @@ resolve.
 - `runs/audit/README.md` — the audit's own artefact index (contact sheets,
   chroma sheets, metrics JSON).
 - `configs/*.yaml` — training configs. Several document abandoned routes in
-  their header comments; `configs/nagi_v2_l_ft.yaml` is explicitly marked as
+  their header comments; `_obsolete-20261223/configs/nagi_v2_l_ft.yaml` (moved 2026-12-23) is marked as
   one.
-- `runs/phase5_speed/coreml/validation_report.json` — the per-tile Core ML
+- `_obsolete-20261223/runs/ft2_backup_20261216/phase5_speed_coreml/validation_report.json` — the per-tile Core ML (ft2)
   numerical validation behind the ANE warning.

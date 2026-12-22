@@ -149,7 +149,7 @@ on by default; `--no-ane-safe` turns it off):
    extreme (hot-pixel class) inputs — written as reshape + permute it matches
    the GPU.
 
-The shipped C0 package (`runs/phase5_speed/coreml/nagi_v2_l_c0_t768_fp16.mlpackage`)
+The shipped C0 package (`runs/nagi_v2_l_c0/nagi_v2_l_c0_t768_fp16.mlpackage`)
 is an ANE-safe export. On the Neural Engine it differs from the GPU by at most
 0.005–0.023 per pixel on the evaluation tiles (the same size as CPU vs GPU),
 reproduces the PyTorch evaluation numbers, and passes the seam and highlight
@@ -269,8 +269,8 @@ data/                         # SIDD validation .mat (training sets moved out 20
 | path | what |
 |---|---|
 | `nagi_v2_l_c0/nagi_v2_l_c0_final.pt` | **the production checkpoint (C0)** |
-| `phase5_speed/coreml/*.mlpackage` | C0 exported to Core ML (fp16 ANE-safe and fp32, tile 768) |
-| `ft2_backup_20261216/` | the previous production model ft2 (checkpoint, its Core ML exports, logs, validation reports) |
+| `nagi_v2_l_c0/*.mlpackage` | C0 exported to Core ML (fp16 ANE-safe and fp32, tile 768) |
+| `ft2_backup_20261216/` | the previous production model ft2 (checkpoint and training logs; its Core ML exports and validation reports moved to `_obsolete-20261223/` on 2026-12-23) |
 
 The Phase 1 base (`nagi_v2_l`), `final_full/`, `baseline_v12/`, `audit/`,
 `benchmarks/` and the training datasets were moved out of the repo in the
